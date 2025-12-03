@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                                              Int         @id @default(autoincrement())
+  username                                        String      @unique
+  password                                        String
+  role       String   // 'admin' atau 'mahasiswa'
+  createdAt                                       DateTime    @default(now())
+  updatedAt                                       DateTime    @updatedAt
+
+  // Relasi jika user adalah mahasiswa
+  mahasiswa                                       Mahasiswa?
+}
+
+model Dosen {
+  id                                      Int            @id @default(autoincrement())
+  nidn                                    Int            @unique
+  nama_dosen                              String
+  jenis_kelamin String    // 'L' atau 'P'
+  alamat                                  String
+  createdAt                               DateTime       @default(now())
+  updatedAt                               DateTime       @updatedAt
+
+  // Relasi ke matakuliah
+  matakuliah                              Matakuliah[]
+
+  // Relasi dengan penjadwalan
+  penjadwalan                             Penjadwalan[]
+}
+
+model Matakuliah {
+  id              Int                    @id @default(autoincrement())
+  id_matakuliah   Int                    @unique
+  nama_matakuliah String
+  sks             Int
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  // Relasi dengan dosen
+  id_dosen        Int
+  dosen           Dosen                 @relation(fields: [id_dosen], references: [id], onDelete: Cascade)
+
+  // Relasi dengan mahasiswa (melalui PemilihanMatakuliah)
+  pemilihan       PemilihanMatakuliah[]
+
+  // Relasi dengan penjadwalan
+  penjadwalan     Penjadwalan[]
+}
+
+model Mahasiswa {
+  id                                      Int                    @id @default(autoincrement())
+  nim                                     String                 @unique
+  nama_mahasiswa                          String
+  jenis_kelamin  String   // 'L' atau 'P'
+  jurusan                                 String
+  userId                                  Int                    @unique
+  user                                    User                  @relation(fields: [userId], references: [id])
+  createdAt                               DateTime               @default(now())
+  updatedAt                               DateTime               @updatedAt
+
+  // Relasi untuk pemilihan matakuliah
+  pemilihan                               PemilihanMatakuliah[]
+}
+
+model PemilihanMatakuliah {
+  id           Int         @id @default(autoincrement())
+  mahasiswaId  Int
+  matakuliahId Int
+  createdAt    DateTime    @default(now())
+
+  // Relasi ke Mahasiswa
+  mahasiswa    Mahasiswa  @relation(fields: [mahasiswaId], references: [id])
+
+  // Relasi ke Matakuliah
+  matakuliah   Matakuliah @relation(fields: [matakuliahId], references: [id])
+
+  @@unique([mahasiswaId, matakuliahId])
+}
+
+model Penjadwalan {
+  id                                                                                       Int         @id @default(autoincrement())
+  id_dosen                                                                                 Int
+  dosen                                                                                    Dosen      @relation(fields: [id_dosen], references: [id], onDelete: Cascade)
+
+  // Ubah jadi id_matakuliah untuk konsistensi
+  id_matakuliah Int        // Ini adalah id_matakuliah (101, 102), bukan id auto increment
+
+  // Tetap relasi ke matakuliah berdasarkan id_matakuliah
+  matakuliah                                                                               Matakuliah @relation(fields: [id_matakuliah], references: [id_matakuliah])
+
+  jadwal                                                                                   String
+  ruangan                                                                                  String
+  semester                                                                                 Int
+  tahun_ajaran                                                                             String
+  createdAt                                                                                DateTime    @default(now())
+  updatedAt                                                                                DateTime    @updatedAt
+
+  @@unique([id_matakuliah, semester, tahun_ajaran])
+}
